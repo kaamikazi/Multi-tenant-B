@@ -30,6 +30,7 @@ Most MVPs answer these in the UI, by hiding buttons and filtering lists in JavaS
 | **AI assistant (Gemini)** | Chat that answers questions about the workspace: team, leads, calendar, billing | Its tools query *as the signed-in user*, so RLS limits what it can see |
 | **Lead scoring** | Transparent 0–100 score from fit, source and recency, with a reason for every point | One SQL function, shared by the UI and the assistant |
 | **Appointment booking** | Public booking page per workspace, team calendar, bookings linked to leads | An exclusion constraint makes double-booking impossible; rate limits and an optional CAPTCHA in front |
+| **Activity log** | Audit trail of team, plan, workspace, lead and booking events, filterable and paginated, for owners and admins | Written only by database triggers; read-only RLS; no tokens, emails or notes are ever logged |
 | **Demo data** | Three realistic workspaces, reset with one command | `npm run seed` |
 
 ## How tenant isolation works
@@ -66,6 +67,7 @@ flowchart LR
 | View billing | ✓ | ✓ | – |
 | Change plan, rename workspace, transfer ownership | ✓ | – | – |
 | Edit booking settings | ✓ | ✓ | – |
+| View the activity log | ✓ | ✓ | – |
 
 Nobody can remove themselves, change their own role, or remove the owner. Seat limits are checked again when an invitation is accepted, against the workspace's *current* plan: after a downgrade, existing members stay, but old invitations can't push the team past the Free limit.
 
@@ -118,7 +120,7 @@ A dedicated hardening pass added protections a client would otherwise pay for la
 
 ## Proof: what the tests verify
 
-`npm run test:db` runs **253 pgTAP assertions** against the real database, each suite inside a transaction that is rolled back, so nothing persists. `npm run test:unit` runs **64 unit tests**: entitlement rules, customer-creation races, redirects, CSP, rate limiting, CAPTCHA, AI result sanitising, the Markdown policy and the seed guard.
+`npm run test:db` runs **292 pgTAP assertions** against the real database, each suite inside a transaction that is rolled back, so nothing persists. `npm run test:unit` runs **70 unit tests**: entitlement rules, customer-creation races, redirects, CSP, rate limiting, CAPTCHA, AI result sanitising, the Markdown policy, the seed guard and the activity-log cursor and labels.
 
 | Suite | Assertions | Proves |
 |---|---:|---|
@@ -132,7 +134,8 @@ A dedicated hardening pass added protections a client would otherwise pay for la
 | AI tool queries | 12 | Assistant data functions respect RLS and row caps |
 | Seat lifecycle | 16 | Old Pro invitations can't overfill a downgraded workspace; members are kept |
 | Appointment integrity | 23 | Completed meetings keep their slot; legal status transitions; input limits; booking caps |
-| Meta-security | 25 | Schema-wide invariants: RLS, grants, definer allowlist, `search_path`, token columns, length checks |
+| Meta-security | 26 | Schema-wide invariants: RLS, grants, definer allowlist, `search_path`, token columns, length checks, append-only activity log |
+| Activity log | 38 | Every audited event is recorded with the right actor; owners and admins read only their tenant's log; members, other tenants and anon can't; nobody can insert, edit, delete or forge entries; no tokens, emails or notes are logged |
 
 Beyond the automated suite, each phase was checked in a real browser with users in separate workspaces, including direct API calls with a member's real session (promoting themselves, reading another workspace, forging a billing record, reading cancel tokens). All were refused by the database.
 
@@ -170,8 +173,8 @@ In the Supabase dashboard, turn off **Confirm email** (Authentication → Provid
 **Checks** (`test:db` needs a bash shell, such as Git Bash on Windows):
 
 ```bash
-npm run test:unit   # 64 unit tests
-npm run test:db     # 253 database assertions (against the linked project)
+npm run test:unit   # 70 unit tests
+npm run test:db     # 292 database assertions (against the linked project)
 npm run typecheck
 npm run lint
 npm run build

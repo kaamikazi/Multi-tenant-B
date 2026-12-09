@@ -38,12 +38,13 @@ the schema, so a future migration that forgets a safeguard fails CI:
 | No anon privileges on any table, view, sequence or column | none |
 | Views are `security_invoker` | none |
 | Every client-writable text column has a CHECK constraint | none |
-| SECURITY DEFINER functions | 23 reviewed functions |
+| SECURITY DEFINER functions | 28 reviewed functions |
 | Each definer pins `search_path = ''` | none |
 | anon EXECUTE | 6 booking/invitation RPCs |
 | authenticated EXECUTE | 21 reviewed functions |
 | `record_assistant_message` | service_role only |
 | Booking `cancel_token` not selectable by clients; members can't read invitation tokens | — |
+| `activity` is not writable by any client; its writer isn't callable | — |
 
 When this suite was first run it found a real (non-exploitable) gap: two
 generic trigger functions still had Postgres's default `EXECUTE` grant to
@@ -52,6 +53,35 @@ generic trigger functions still had Postgres's default `EXECUTE` grant to
 The suite was also checked in reverse. Creating an insecure table, view and
 SECURITY DEFINER function inside a rolled-back transaction makes 10 of its
 assertions fail.
+
+## 2a. Activity log (audit trail)
+
+`public.activity` (migration `…000013`) records workspace events: workspace
+created or renamed, plan changed, AI assistant on/off, member joined,
+removed or role changed, ownership transferred, invitation created or
+revoked, lead created / status changed / deleted, and appointment booked
+(by the team or on the booking page) / status changed / cancelled / deleted.
+
+- **Written only by triggers.** AFTER triggers on `tenants`, `users`,
+  `invitations`, `leads` and `appointments` call five `SECURITY DEFINER`
+  functions (pinned `search_path`, no client EXECUTE, listed in the
+  meta-security allowlist). No client role has INSERT, UPDATE or DELETE on
+  the table, so an entry exists only if the event happened, and its text,
+  tenant and actor come from the database.
+- **Read by owners and admins only**, of their own tenant (RLS). Members,
+  other tenants and anon see nothing. The UI (`/settings/activity`) and the
+  assistant's `list_recent_activity` tool both read it with the user's own
+  session.
+- **Actor.** `auth.uid()`, but only if that user is in the row's tenant.
+  Webhooks and scripts are recorded as the system; the public booking page
+  (including a signed-in user of another workspace) as no actor, with
+  `metadata.via = 'booking_page'`.
+- **Never logged:** invitation tokens, booking cancel tokens, Stripe ids,
+  lead or appointment notes, and email addresses. Summaries use names and
+  titles only and are built from a fixed set of columns. Summary length and
+  metadata size are bounded by CHECK constraints.
+- **Retention.** Append-only for clients; rows are deleted with the tenant.
+  There is no time-based pruning yet.
 
 ## 3. Billing (Stripe)
 
