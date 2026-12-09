@@ -185,7 +185,8 @@ together with:
 - the results of any tools the model calls. These can include team member
   names and roles, lead names, companies, budget, size, source, status,
   score and owner, appointment titles, times, statuses and lead names, plan
-  and seat usage, and pending-invitation roles.
+  and seat usage, pending-invitation roles and, for owners and admins,
+  activity-log summaries (names and titles only).
 
 Lead notes and email addresses are not included.
 
