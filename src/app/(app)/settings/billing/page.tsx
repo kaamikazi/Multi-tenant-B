@@ -6,7 +6,7 @@ import { PLANS, stripe, type Plan } from "@/lib/billing";
 import { can } from "@/lib/rbac";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Billing · TenantFlow" };
+export const metadata: Metadata = { title: "Billing" };
 
 const ERRORS: Record<string, string> = {
   "owner-only": "Only the workspace owner can change the plan.",

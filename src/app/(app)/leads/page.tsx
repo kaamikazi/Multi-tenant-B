@@ -17,7 +17,7 @@ import {
 } from "@/lib/leads";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Leads · TenantFlow" };
+export const metadata: Metadata = { title: "Leads" };
 
 const TIERS: (Tier | "all")[] = ["all", "hot", "warm", "cold"];
 const VIEWS = { open: "Open", won: "Won", lost: "Lost", all: "All" } as const;

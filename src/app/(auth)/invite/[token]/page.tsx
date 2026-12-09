@@ -7,7 +7,7 @@ import { getAuthUser, getMember } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/rbac";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Invitation · TenantFlow" };
+export const metadata: Metadata = { title: "Invitation" };
 
 export default async function InvitePage({ params, searchParams }: PageProps<"/invite/[token]">) {
   const { token } = await params;

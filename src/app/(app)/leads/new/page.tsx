@@ -5,7 +5,7 @@ import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Add lead · TenantFlow" };
+export const metadata: Metadata = { title: "Add lead" };
 
 export default async function NewLeadPage() {
   const me = await requireMember();

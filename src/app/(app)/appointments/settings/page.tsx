@@ -5,7 +5,7 @@ import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Booking settings · TenantFlow" };
+export const metadata: Metadata = { title: "Booking settings" };
 
 export default async function BookingSettingsPage() {
   // The page is for owners and admins; the database's RLS enforces the same.

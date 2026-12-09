@@ -5,7 +5,7 @@ import { Button, Card, CardHeader, PageHeader } from "@/components/ui";
 import { requireMember } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 
-export const metadata: Metadata = { title: "Workspace · TenantFlow" };
+export const metadata: Metadata = { title: "Workspace" };
 
 export default async function WorkspacePage() {
   const member = await requireMember();
