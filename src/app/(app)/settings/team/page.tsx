@@ -8,7 +8,7 @@ import { absoluteUrl } from "@/lib/security/urls";
 import { can, canRemove, canRevokeInvite, invitableRoles, type Role } from "@/lib/rbac";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Team · TenantFlow" };
+export const metadata: Metadata = { title: "Team" };
 
 const ROLE_ORDER: Record<Role, number> = { owner: 0, admin: 1, member: 2 };
 

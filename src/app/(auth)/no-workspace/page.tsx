@@ -4,7 +4,7 @@ import { signOut } from "../actions";
 import { Button, Card } from "@/components/ui";
 import { getAuthUser, getMember } from "@/lib/auth";
 
-export const metadata: Metadata = { title: "No workspace · TenantFlow" };
+export const metadata: Metadata = { title: "No workspace" };
 
 // Reached by an account that exists but belongs to no tenant, e.g. someone
 // who was removed from their team. They need a new invitation to get back in.

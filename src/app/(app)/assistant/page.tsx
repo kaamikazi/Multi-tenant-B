@@ -8,7 +8,7 @@ import { toolDeclarations, toolLabel } from "@/lib/assistant/tools";
 import { requireMember } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Assistant · TenantFlow" };
+export const metadata: Metadata = { title: "Assistant" };
 
 const SUGGESTIONS = {
   manager: [

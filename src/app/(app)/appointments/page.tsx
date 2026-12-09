@@ -10,7 +10,7 @@ import { absoluteUrl } from "@/lib/security/urls";
 import { can } from "@/lib/rbac";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Appointments · TenantFlow" };
+export const metadata: Metadata = { title: "Appointments" };
 
 const ERRORS: Record<string, string> = {
   transition: "That change isn't allowed: meetings can be marked done only once they have started, and cancelled or completed meetings can't be reopened.",

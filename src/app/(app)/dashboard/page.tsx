@@ -4,7 +4,7 @@ import { requireMember } from "@/lib/auth";
 import { ROLE_DESCRIPTION, describePermissions } from "@/lib/rbac";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Dashboard · TenantFlow" };
+export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const member = await requireMember();

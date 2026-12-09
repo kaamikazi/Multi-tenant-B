@@ -19,7 +19,7 @@ import {
 } from "@/lib/leads";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Lead · TenantFlow" };
+export const metadata: Metadata = { title: "Lead" };
 
 export default async function LeadPage({ params, searchParams }: PageProps<"/leads/[id]">) {
   const me = await requireMember();

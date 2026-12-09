@@ -1,5 +1,9 @@
 # TenantFlow
 
+[![CI](https://github.com/kaamikazi/Multi-tenant-B/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kaamikazi/Multi-tenant-B/actions/workflows/ci.yml)
+
+**Live demo: [multi-tenant-b-eight.vercel.app](https://multi-tenant-b-eight.vercel.app)** (Stripe in test mode; try the public booking page at [/book/northwind-traders](https://multi-tenant-b-eight.vercel.app/book/northwind-traders))
+
 **Multi-tenant AI SaaS platform: tenant isolation, RBAC, AI chatbot, lead scoring, Stripe subscriptions.**
 
 TenantFlow is a working reference build of the part of a SaaS MVP that is hardest to get right and most expensive to fix later: **many customers sharing one app, each seeing only their own data, with different permissions for different people on the same team.** Around that core it ships the features clients usually ask for next: an AI assistant, lead scoring, appointment booking and subscription billing.
@@ -118,7 +122,7 @@ A dedicated hardening pass added protections a client would otherwise pay for la
 
 ## Proof: what the tests verify
 
-`npm run test:db` runs **253 pgTAP assertions** against the real database, each suite inside a transaction that is rolled back, so nothing persists. `npm run test:unit` runs **64 unit tests**: entitlement rules, customer-creation races, redirects, CSP, rate limiting, CAPTCHA, AI result sanitising, the Markdown policy and the seed guard.
+`npm run test:db` runs **253 pgTAP assertions** against the real database, each suite inside a transaction that is rolled back, so nothing persists. `npm run test:unit` runs **65 unit tests**: entitlement rules, customer-creation races, redirects, CSP, rate limiting, CAPTCHA, AI result sanitising, the Markdown policy and the seed guard.
 
 | Suite | Assertions | Proves |
 |---|---:|---|
@@ -170,7 +174,7 @@ In the Supabase dashboard, turn off **Confirm email** (Authentication → Provid
 **Checks** (`test:db` needs a bash shell, such as Git Bash on Windows):
 
 ```bash
-npm run test:unit   # 64 unit tests
+npm run test:unit   # 65 unit tests
 npm run test:db     # 253 database assertions (against the linked project)
 npm run typecheck
 npm run lint

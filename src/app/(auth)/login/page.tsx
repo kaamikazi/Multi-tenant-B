@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LoginForm } from "../auth-forms";
 
-export const metadata: Metadata = { title: "Sign in · TenantFlow" };
+export const metadata: Metadata = { title: "Sign in" };
 
 const NOTICES: Record<string, string> = {
   confirmed: "Email confirmed. Sign in to continue.",
