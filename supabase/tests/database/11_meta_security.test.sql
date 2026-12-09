@@ -3,7 +3,7 @@
 -- nobody writes a test for the new object. Every allowlist below is a
 -- reviewed decision; adding to one should be a deliberate, reviewed change.
 begin;
-select plan(25);
+select plan(26);
 
 -- ---------------------------------------------------------------------------
 -- Tables and views
@@ -112,6 +112,12 @@ select ok(not has_column_privilege('authenticated', 'public.appointments', 'canc
           and not has_column_privilege('anon', 'public.appointments', 'cancel_token', 'SELECT'),
   'booking cancel tokens are not selectable by clients');
 
+-- Invariant: the audit trail is append-only and written only by triggers.
+select ok(not has_table_privilege('authenticated', 'public.activity', 'INSERT, UPDATE, DELETE, TRUNCATE')
+          and not has_table_privilege('anon', 'public.activity', 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')
+          and not has_function_privilege('authenticated', 'private.record_activity(uuid, text, text, uuid, text, jsonb, uuid)', 'EXECUTE'),
+  'clients cannot write or forge activity log rows');
+
 -- ---------------------------------------------------------------------------
 -- Functions
 -- ---------------------------------------------------------------------------
@@ -136,7 +142,17 @@ select set_eq(
     'public.record_assistant_message',
     -- public booking page (anon, token/slug scoped)
     'public.get_booking_page', 'public.get_open_slots', 'public.get_booking', 'public.cancel_booking',
-    'public.book_appointment', 'private.create_booking_settings', 'private.open_slots'
+    'public.book_appointment', 'private.create_booking_settings', 'private.open_slots',
+    -- activity log writers (migration 13). AFTER triggers only; EXECUTE is
+    -- revoked from every client role. Definer is needed because no client may
+    -- INSERT into public.activity; each builds its row from fixed columns of
+    -- NEW/OLD (never tokens, emails or notes) and takes the actor from
+    -- auth.uid() only when that user is in the row's tenant.
+    'private.log_tenant_activity',      -- tenants: rename, plan change, AI on/off
+    'private.log_member_activity',      -- users: joined, removed, role change, ownership transfer
+    'private.log_invitation_activity',  -- invitations: created, revoked
+    'private.log_lead_activity',        -- leads: created, status change, deleted
+    'private.log_appointment_activity'  -- appointments: booked, status change, cancelled, deleted
   ],
   'SECURITY DEFINER functions match the reviewed allowlist');
 

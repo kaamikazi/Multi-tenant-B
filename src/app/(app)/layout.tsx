@@ -19,6 +19,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     { href: "/settings/team", label: "Team" },
     ...(can(member.role, "billing:view") ? [{ href: "/settings/billing", label: "Billing" }] : []),
     { href: "/settings/workspace", label: "Workspace" },
+    ...(can(member.role, "activity:view") ? [{ href: "/settings/activity", label: "Activity" }] : []),
   ];
 
   return (

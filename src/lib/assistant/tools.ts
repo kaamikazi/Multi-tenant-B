@@ -6,6 +6,8 @@ import type { Member } from "@/lib/auth";
 import { PLANS } from "@/lib/billing";
 import { SOURCE_LABEL, STATUS_LABEL, parseBreakdown, topReasons, type LeadStatus } from "@/lib/leads";
 import { dayKey, formatDay, formatRange, zonedTimeToUtc } from "@/lib/appointments";
+import { ACTIVITY_CATEGORIES, actorLabel, asCategory } from "@/lib/activity";
+import { can } from "@/lib/rbac";
 import { BUDGET, sanitizeToolResult, withTimeout } from "./limits";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -125,6 +127,48 @@ const TOOLS: Tool[] = [
         subscription_status: data?.subscription_status ?? "none (free plan)",
         current_period_end: data?.current_period_end?.slice(0, 10) ?? null,
         cancels_at_period_end: data?.cancel_at_period_end ?? false,
+      };
+    },
+  },
+  {
+    label: "recent activity",
+    declaration: {
+      name: "list_recent_activity",
+      description:
+        "The workspace's most recent audit-log entries (up to 20, newest first): what happened, who did it and when. " +
+        "Owners and admins only. Use for 'what changed recently?' or 'who removed Sam?'.",
+      parametersJsonSchema: {
+        type: "object",
+        properties: {
+          category: {
+            type: "string",
+            enum: ["team", "workspace", "leads", "appointments"],
+            description: "Only this kind of activity.",
+          },
+        },
+      },
+    },
+    async run({ supabase, member }, args) {
+      if (!can(member.role, "activity:view")) return NOT_VISIBLE("The activity log", member.role);
+      // Same RLS-scoped table the Activity page reads. Summaries hold names
+      // and titles only (no emails, tokens or notes; see migration 13).
+      let query = supabase
+        .from("activity")
+        .select("created_at, actor_id, subject_type, summary, metadata")
+        .order("created_at", { ascending: false })
+        .limit(20);
+      const category = asCategory(args.category);
+      const subjects = ACTIVITY_CATEGORIES[category].subjects;
+      if (subjects) query = query.in("subject_type", subjects);
+      const [{ data }, { data: team }] = await Promise.all([query, supabase.from("users").select("id, full_name")]);
+      const names = new Map((team ?? []).map((u) => [u.id, u.full_name ?? "(no name)"]));
+      return {
+        visible: true,
+        entries: (data ?? []).map((a) => ({
+          when: a.created_at.slice(0, 16).replace("T", " ") + " UTC",
+          what: a.summary,
+          by: actorLabel(a, names, member.id),
+        })),
       };
     },
   },
