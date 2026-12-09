@@ -96,8 +96,10 @@ const TOOLS: Tool[] = [
         .limit(25);
       return {
         visible: true,
+        // Email addresses never go to the model (see docs/SECURITY.md): the
+        // domain is enough to tell invitations apart.
         invitations: (data ?? []).map((i) => ({
-          email: i.email,
+          email_domain: i.email.split("@").pop(),
           role: i.role,
           expires: i.expires_at.slice(0, 10),
           expired: new Date(i.expires_at) < new Date(),
