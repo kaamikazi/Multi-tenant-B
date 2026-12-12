@@ -66,7 +66,13 @@ export function zonedTimeToUtc(date: string, time: string, timeZone: string): Da
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   const t = /^(\d{2}):(\d{2})$/.exec(time);
   if (!m || !t) return null;
-  const naive = Date.UTC(+m[1], +m[2] - 1, +m[3], +t[1], +t[2]);
+  const [year, month, day, hour, minute] = [+m[1], +m[2], +m[3], +t[1], +t[2]];
+  if (hour > 23 || minute > 59) return null;
+  const naive = Date.UTC(year, month - 1, day, hour, minute);
+  // Date.UTC rolls impossible dates over ("2026-02-31" becomes March 3), so a
+  // typo or a forged form value would silently book a different day.
+  const check = new Date(naive);
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
   let utc = naive - offsetMinutes(naive, timeZone) * 60_000;
   utc = naive - offsetMinutes(utc, timeZone) * 60_000;
   return new Date(utc);

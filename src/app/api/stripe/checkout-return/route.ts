@@ -15,7 +15,14 @@ export async function GET(request: NextRequest) {
   const member = await getMember();
   if (!stripe || !sessionId || !member) return back("error=checkout");
 
-  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  // session_id comes from the URL, so it may be stale, mistyped or made up;
+  // Stripe then throws. Send the user back with a message, not a 500 page.
+  let session: Awaited<ReturnType<typeof stripe.checkout.sessions.retrieve>>;
+  try {
+    session = await stripe.checkout.sessions.retrieve(sessionId);
+  } catch {
+    return back("error=checkout");
+  }
   const customer = typeof session.customer === "string" ? session.customer : session.customer?.id;
 
   // Only sync a session for the caller's own tenant AND its recorded customer
@@ -26,6 +33,8 @@ export async function GET(request: NextRequest) {
     return back("error=checkout");
   }
 
-  const result = await syncCustomer(customer);
-  return back(result.ok && result.plan === "pro" ? "checkout=success" : "error=checkout");
+  // The webhook and the daily reconcile repeat this sync, so a failure here
+  // only delays the upgrade; tell the user rather than showing a 500 page.
+  const result = await syncCustomer(customer).catch(() => null);
+  return back(result?.ok && result.plan === "pro" ? "checkout=success" : "error=checkout");
 }

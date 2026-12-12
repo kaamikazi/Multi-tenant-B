@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { ActionResult } from "../settings/team/actions";
 import { requireMember } from "@/lib/auth";
 import { SOURCE_LABEL, STATUS_LABEL, type LeadSource, type LeadStatus } from "@/lib/leads";
+import { pickOption } from "@/lib/form-values";
 import { createClient } from "@/lib/supabase/server";
 
 // As elsewhere, the database decides who may create, edit or delete a lead
@@ -30,8 +31,8 @@ function parseLead(formData: FormData) {
     company: text("company"),
     company_size: int("company_size"),
     budget_usd: int("budget_usd"),
-    source: (source && source in SOURCE_LABEL ? source : "other") as LeadSource,
-    status: (status && status in STATUS_LABEL ? status : "new") as LeadStatus,
+    source: pickOption<LeadSource>(source, SOURCE_LABEL, "other"),
+    status: pickOption<LeadStatus>(status, STATUS_LABEL, "new"),
     owner_id: text("owner_id"),
     notes: text("notes"),
   };
@@ -103,8 +104,9 @@ export async function logEngagement(formData: FormData) {
 export async function deleteLead(formData: FormData) {
   await requireMember();
   const supabase = await createClient();
-  const { data } = await supabase.from("leads").delete().eq("id", String(formData.get("id"))).select("id");
-  if (!data?.length) redirect(`/leads/${formData.get("id")}?error=delete`);
+  const id = String(formData.get("id") ?? "");
+  const { data } = await supabase.from("leads").delete().eq("id", id).select("id");
+  if (!data?.length) redirect(`/leads/${encodeURIComponent(id)}?error=delete`);
   revalidatePath("/leads");
   redirect("/leads");
 }

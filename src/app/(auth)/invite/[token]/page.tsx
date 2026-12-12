@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { acceptInvitation, signOut } from "../../actions";
+import { acceptInvitation, signOut, type InvitationErrorCode } from "../../actions";
 import { SignupForm } from "../../auth-forms";
 import { Alert, Button, Card } from "@/components/ui";
 import { getAuthUser, getMember } from "@/lib/auth";
@@ -8,6 +8,15 @@ import { ROLE_LABEL } from "@/lib/rbac";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Invitation · TenantFlow" };
+
+// ?error= carries a fixed code from acceptInvitation; unknown values show nothing.
+const INVITE_ERRORS: Record<InvitationErrorCode, string> = {
+  "no-seats": "This workspace has no free seats on its current plan. Ask the owner to upgrade or free a seat.",
+  "wrong-email": "This invitation was sent to a different email address.",
+  "has-workspace": "This account already belongs to a workspace.",
+  invalid: "This invitation is invalid or has expired.",
+  failed: "We couldn't accept the invitation. Please try again.",
+};
 
 export default async function InvitePage({ params, searchParams }: PageProps<"/invite/[token]">) {
   const { token } = await params;
@@ -55,7 +64,9 @@ export default async function InvitePage({ params, searchParams }: PageProps<"/i
         </p>
       </div>
 
-      {typeof error === "string" && <Alert>{error}</Alert>}
+      {typeof error === "string" && Object.hasOwn(INVITE_ERRORS, error) && (
+        <Alert>{INVITE_ERRORS[error as InvitationErrorCode]}</Alert>
+      )}
 
       {member ? (
         <>
