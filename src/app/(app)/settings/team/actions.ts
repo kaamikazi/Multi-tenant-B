@@ -23,8 +23,11 @@ export async function inviteMember(_: ActionResult, formData: FormData): Promise
 
   const supabase = await createClient();
 
-  const { data: existing } = await supabase.from("users").select("id").ilike("email", email).maybeSingle();
-  if (existing) return { error: `${email} is already on the team.` };
+  // Exact match, not ILIKE: "_" and "%" are wildcards in a LIKE pattern, so
+  // "jo_n@x.com" would also have matched "join@x.com". Emails are stored lower
+  // case (Supabase Auth normalises them) and `email` is lower-cased above.
+  const { data: existing } = await supabase.from("users").select("id").eq("email", email).limit(1);
+  if (existing?.length) return { error: `${email} is already on the team.` };
 
   // The database enforces the seat limit too; checking first gives a clearer
   // message than the RLS violation it would otherwise raise.

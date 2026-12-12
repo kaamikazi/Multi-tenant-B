@@ -108,9 +108,13 @@ export async function syncCustomer(customerId: string): Promise<SyncResult> {
 
   // The tenant comes from our own record of who owns this customer, never
   // from subscription metadata alone.
-  const { data: billing } = await admin.from("billing").select("tenant_id").eq("stripe_customer_id", customerId).maybeSingle();
+  // A failed read throws rather than looking like "not linked": the webhook
+  // then answers 500 and Stripe retries, instead of the event being dropped.
+  const { data: billing, error: lookupError } = await admin.from("billing").select("tenant_id").eq("stripe_customer_id", customerId).maybeSingle();
+  if (lookupError) throw lookupError;
   if (!billing) return { ok: false, reason: "customer is not linked to any workspace" };
-  const { data: tenant } = await admin.from("tenants").select("plan").eq("id", billing.tenant_id).single();
+  const { data: tenant, error: tenantError } = await admin.from("tenants").select("plan").eq("id", billing.tenant_id).single();
+  if (tenantError) throw tenantError;
 
   const subs = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 });
   const decision = entitlementForCustomer(subs.data as unknown as SubscriptionLike[], billing.tenant_id, await proPrices());

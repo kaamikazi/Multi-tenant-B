@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { ActionResult } from "../settings/team/actions";
 import { SLOT_LENGTHS, zonedTimeToUtc, type AppointmentStatus } from "@/lib/appointments";
 import { requireMember } from "@/lib/auth";
+import { parseWeekdays } from "@/lib/form-values";
 import { createClient } from "@/lib/supabase/server";
 
 // The database decides who may create, change or cancel an appointment (RLS),
@@ -73,7 +74,8 @@ export async function setAppointmentStatus(formData: FormData) {
 
 export async function saveBookingSettings(_: ActionResult, formData: FormData): Promise<ActionResult> {
   const me = await requireMember();
-  const days = formData.getAll("days").map(Number).filter((d) => d >= 1 && d <= 7);
+  // Whole weekdays only, each once (e.g. "1.5" or a repeated "3" are dropped).
+  const days = parseWeekdays(formData.getAll("days"));
   const slot = Number(text(formData, "slot_minutes"));
   if (!days.length) return { error: "Pick at least one day." };
   if (!SLOT_LENGTHS.includes(slot)) return { error: "Pick a slot length." };

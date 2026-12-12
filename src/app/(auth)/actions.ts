@@ -104,8 +104,24 @@ export async function acceptInvitation(formData: FormData) {
   const token = text(formData, "token");
   const supabase = await createClient();
   const { error } = await supabase.rpc("accept_invitation", { p_token: token });
-  if (error) redirect(`/invite/${encodeURIComponent(token)}?error=${encodeURIComponent(error.message)}`);
+  // Only a fixed code goes in the URL, never the raw message: the invite page
+  // shows it, and a link with ?error=<any text> must not be able to put
+  // attacker-written words on our page.
+  if (error) redirect(`/invite/${encodeURIComponent(token)}?error=${invitationErrorCode(error)}`);
   redirect("/dashboard");
+}
+
+/** Codes the invite page knows how to explain (see INVITE_ERRORS there). */
+export type InvitationErrorCode = "no-seats" | "wrong-email" | "has-workspace" | "invalid" | "failed";
+
+function invitationErrorCode(error: { code?: string; message: string }): InvitationErrorCode {
+  if (error.code === "54000") return "no-seats";
+  if (error.code === "P0001") {
+    if (/different email/i.test(error.message)) return "wrong-email";
+    if (/already belongs/i.test(error.message)) return "has-workspace";
+    return "invalid";
+  }
+  return "failed";
 }
 
 function friendlyAuthError(message: string) {
